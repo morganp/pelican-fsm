@@ -30,15 +30,16 @@ brew install graphviz      # macOS
 sudo apt install graphviz  # Debian/Ubuntu
 ```
 
-Both tools are optional — if one is missing, blocks for that type fall back gracefully.
+Both tools are optional — if one is missing, blocks for that type fall back gracefully to a fenced `text` block without failing the build.
 
 ---
 
 ## Installation
 
-Clone or download this repo alongside your Pelican project, then install it into your Pelican virtualenv in editable mode:
+Clone this repo alongside your Pelican project and install it into your Pelican virtualenv in editable mode:
 
 ```bash
+git clone https://github.com/morganp/pelican-fsm ../pelican-fsm
 source venv/bin/activate
 pip install -e ../pelican-fsm --config-settings editable_mode=compat
 ```
@@ -75,15 +76,24 @@ stateDiagram-v2
 
 ### Graphviz DOT diagrams
 
+DOT is a better fit for hardware and RTL documentation where the compact box-and-arrow style is conventional:
+
 ````markdown
 ```dot
-digraph fsm {
-  rankdir=LR
-  node [shape=circle]
-  Idle -> Running [label="start"]
-  Running -> Idle [label="stop"]
-  Running -> Error [label="fault"]
-  Error -> Idle [label="reset"]
+digraph FSM {
+    rankdir=LR
+    node [shape=circle fontname="monospace"]
+    edge [fontname="monospace" fontsize=10]
+
+    __start [shape=point width=0.2]
+    __start -> IDLE
+
+    IDLE [shape=doublecircle]
+    IDLE   -> FETCH   [label="start"]
+    FETCH  -> DECODE  [label="mem_ready"]
+    DECODE -> EXECUTE [label="decoded"]
+    EXECUTE -> IDLE   [label="done"]
+    EXECUTE -> FETCH  [label="!done / pc++"]
 }
 ```
 ````
