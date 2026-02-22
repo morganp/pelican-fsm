@@ -6,6 +6,14 @@ from pelican.plugins.fsm_renderer import _settings
 
 logger = logging.getLogger(__name__)
 
+# Matches outer fences of 4+ backticks or tildes (used to show code examples).
+# Content inside these is passed through unchanged so nested ```mermaid/dot
+# blocks used as display examples are not rendered.
+OUTER_FENCE_RE = re.compile(
+    r'^(?P<fence>`{4,}|~{4,})[^\n]*\n.*?^(?P=fence)[ \t]*$',
+    re.MULTILINE | re.DOTALL
+)
+
 MERMAID_FENCE_RE = re.compile(
     r'^(?P<fence>`{3,}|~{3,})[ \t]*mermaid[ \t]*\n'
     r'(?P<code>.*?)'
@@ -20,11 +28,22 @@ DOT_FENCE_RE = re.compile(
     re.MULTILINE | re.DOTALL
 )
 
+def _apply_outside_fences(text, func):
+    """Apply func only to segments outside 4+ backtick/tilde outer fences."""
+    result = []
+    last = 0
+    for m in OUTER_FENCE_RE.finditer(text):
+        result.append(func(text[last:m.start()]))
+        result.append(m.group())
+        last = m.end()
+    result.append(func(text[last:]))
+    return ''.join(result)
+
 class FsmPreprocessor(Preprocessor):
     def run(self, lines):
         text = '\n'.join(lines)
-        text = MERMAID_FENCE_RE.sub(self._replace_mermaid, text)
-        text = DOT_FENCE_RE.sub(self._replace_dot, text)
+        text = _apply_outside_fences(text, lambda t: MERMAID_FENCE_RE.sub(self._replace_mermaid, t))
+        text = _apply_outside_fences(text, lambda t: DOT_FENCE_RE.sub(self._replace_dot, t))
         return text.split('\n')
 
     def _replace_mermaid(self, match):
