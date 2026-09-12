@@ -1,6 +1,6 @@
 import logging
 import os
-from pelican import signals
+from pelican.plugins import signals
 
 logger = logging.getLogger(__name__)
 _settings = {}
